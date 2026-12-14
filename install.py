@@ -10,6 +10,7 @@ import sys
 
 TEMPLATES = (
     ("AGENTS_TEMPLATE.md", "AGENTS_TEMPLATE.md"),
+    ("WORKFLOW.md", "docs/agent/WORKFLOW.md"),
     ("TASK_BRIEF_TEMPLATE.md", "docs/agent/TASK_BRIEF_TEMPLATE.md"),
     ("MEMORY_TEMPLATE.md", "docs/agent/MEMORY_TEMPLATE.md"),
 )

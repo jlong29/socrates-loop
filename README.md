@@ -29,7 +29,7 @@ The workflow centers on project-specific intent, constraints, decisions and veri
 
 ## Documentation roles
 
-The ownership table in `AGENTS.md` maps roles to repository-specific files or sections. The maintenance rules live under its working agreement and apply throughout the task.
+The ownership table in `AGENTS.md` maps roles to repository-specific files or sections. The working agreement lists which sections of `docs/agent/WORKFLOW.md` to read at each step. For example, read the record policy when resuming work, then use the section for the recorded phase. All four phases still apply.
 
 | Layer | Purpose |
 |---|---|
@@ -48,7 +48,8 @@ Keep both active task records, but omit unused sections. The brief owns scope an
 | File | Purpose |
 | --- | --- |
 | [`install.py`](install.py) | Installs the templates in a target project and displays the zero prompts. |
-| [`templates/AGENTS_TEMPLATE.md`](templates/AGENTS_TEMPLATE.md) | Customizable repository guidance and the four-phase working agreement. |
+| [`templates/AGENTS_TEMPLATE.md`](templates/AGENTS_TEMPLATE.md) | Customizable guidance, approval gates and workflow routing. |
+| [`templates/WORKFLOW.md`](templates/WORKFLOW.md) | Detailed phase procedures, task records and documentation maintenance. |
 | [`Agent-Zero-prompt.md`](Agent-Zero-prompt.md) | Bootstrap prompts for existing repositories and new repositories that begin with a design specification. |
 | [`Update-prompt.md`](Update-prompt.md) | Instructions and acceptance checks for updating an installed integration as a normal task. |
 | [`templates/TASK_BRIEF_TEMPLATE.md`](templates/TASK_BRIEF_TEMPLATE.md) | Task scope, status, milestone and success-criteria checklists, plan, verification and decisions. |
@@ -67,7 +68,7 @@ python3 socrates-loop/install.py /path/to/your/repo
 
 Use an absolute path or one relative to your current directory; quote paths containing spaces. Add `--dry-run` to preview changes. On Windows, use `py` if that is your Python launcher.
 
-The installer reads canonical sources from its checkout's `templates/` directory. It copies `AGENTS_TEMPLATE.md` to the target root as temporary bootstrap input and the task brief and memory templates to `docs/agent/`, creates `.agent/logs/`, updates `.gitignore`, and prints both zero prompts. Existing guidance and task records are preserved; conflicting templates stop installation.
+The installer reads canonical sources from its checkout's `templates/` directory. It copies `AGENTS_TEMPLATE.md` to the target root as temporary bootstrap input and installs `WORKFLOW.md` and the task brief and memory templates in `docs/agent/`. It creates `.agent/logs/`, updates `.gitignore`, and prints both zero prompts. Existing guidance and task records are preserved; conflicting templates or workflow files stop installation.
 
 ### Installing into this repository
 
@@ -112,11 +113,11 @@ Give the agent this request, replacing the source path:
 
 [The update prompt](Update-prompt.md) supplies update-specific scope and acceptance checks. The agent compares the installed policy and templates directly with the selected source, adapts repository-specific sections such as documentation ownership, and iterates on verification before presenting the result for review. The task brief and closeout record the source revision, changes, and evidence.
 
-The installer remains the initial setup path. Updating needs no prior upstream checkout or installation-state database: the agent reviews differences between the current integration and the selected source. The plan identifies local customizations and seeks approval for their disposition.
+When upgrading from inline guidance, include `docs/agent/WORKFLOW.md` and its routing table in the same approved change. Review any local workflow rules before replacing inline instructions. The installer remains the initial setup path. Updating needs no prior upstream checkout or installation-state database: the agent reviews differences between the current integration and the selected source. The plan identifies local customizations and seeks approval for their disposition.
 
 An agent may also obtain the source from the public repository at one identified revision and follow the same prompt. A local checkout makes the exact reference available without network access during the task. Keep the source inputs fixed until the update is complete.
 
-For self-updates, finish and close out the source-template development task first. Then start a separate integration-update task using this checkout as the source. Record hashes of the three canonical templates and the source README and prompts at planning time, and recheck them before handing off for review. Only installed integration files and normal task records change during that update. If source inputs need further edits, return to planning and establish a new fixed reference before continuing. See [the update prompt](Update-prompt.md#phase-1-plan-the-update) for source-layout compatibility and provenance checks.
+For self-updates, finish and close out the source-template development task first. Then start a separate integration-update task using this checkout as the source. Record hashes of all four canonical files and the source README and prompts at planning time, and recheck them before handing off for review. Only installed integration files and normal task records change during that update. If source inputs need further edits, return to planning and establish a new fixed reference before continuing. See [the update prompt](Update-prompt.md#phase-1-plan-the-update) for source-layout compatibility and provenance checks.
 
 ## Development checks
 

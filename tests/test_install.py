@@ -15,6 +15,7 @@ from unittest.mock import patch
 REPO = Path(__file__).resolve().parents[1]
 DEPLOYED = {
     "AGENTS_TEMPLATE.md": "templates/AGENTS_TEMPLATE.md",
+    "docs/agent/WORKFLOW.md": "templates/WORKFLOW.md",
     "docs/agent/TASK_BRIEF_TEMPLATE.md": "templates/TASK_BRIEF_TEMPLATE.md",
     "docs/agent/MEMORY_TEMPLATE.md": "templates/MEMORY_TEMPLATE.md",
 }
@@ -37,7 +38,7 @@ class InstallTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="socrates-install-test-")
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.source = self.root / "installer checkout"
         self.target = self.root / "target project"
         self.caller = self.root / "caller"
@@ -75,6 +76,7 @@ class InstallTests(unittest.TestCase):
             heading, body = section.split("\n", 1)
             printed = result.stdout.split("## " + heading + "\n", 1)[1].split("\n## ", 1)[0]
             self.assertIn(body.strip(), printed)
+            self.assertIn("docs/agent/WORKFLOW.md", body)
             self.assertIn("Source revision: unavailable", printed)
             for destination, source in DEPLOYED.items():
                 digest = hashlib.sha256((self.source / source).read_bytes()).hexdigest()
@@ -84,6 +86,20 @@ class InstallTests(unittest.TestCase):
         self.assertIn("## Existing Repo", result.stdout)
         self.assertIn("## New Repo with design specification", result.stdout)
         self.assertIn(str(self.target), result.stdout)
+
+    def test_staged_agreement_routes_to_installed_workflow(self):
+        self.assert_success(self.run_installer(self.target))
+        guidance = (self.target / "AGENTS_TEMPLATE.md").read_text(encoding="utf-8")
+        _, agreement = guidance.split("## Working agreement (four-phase execution)")
+        self.assertIn("docs/agent/WORKFLOW.md", agreement)
+        workflow = (self.target / "docs/agent/WORKFLOW.md").read_text(encoding="utf-8")
+        headings = [line.lstrip("# ") for line in workflow.splitlines() if line.startswith("#")]
+        for topic in ("Phase 1", "Phase 2", "Phase 3", "Phase 4", ".agent/ folder policy",
+                      "Docs policy", "Investigation and plan changes", "Documentation maintenance",
+                      "Bug impact traceability"):
+            with self.subTest(topic=topic):
+                self.assertIn("`" + topic + "`", agreement)
+                self.assertEqual(sum(h.startswith(topic) for h in headings), 1)
 
     def test_install_without_git_still_reports_content_hashes(self):
         result = self.run_installer(self.target, env=dict(os.environ, PATH=""))
@@ -245,22 +261,28 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(result.stdout.strip(), ".agent/MEMORY.md")
 
     def test_conflicting_template_stops_before_any_changes(self):
-        conflict = self.target / "docs/agent/MEMORY_TEMPLATE.md"
+        for name in ("MEMORY_TEMPLATE.md", "WORKFLOW.md"):
+            with self.subTest(name=name):
+                self.check_conflicting_template(name)
+
+    def check_conflicting_template(self, name):
+        target = self.root / ("conflict-" + name)
+        conflict = target / "docs/agent" / name
         conflict.parent.mkdir(parents=True)
-        conflict.write_text("A customized memory template\n")
-        before = snapshot(self.target)
-        result = self.run_installer(self.target)
+        conflict.write_text("Local guidance\n")
+        before = snapshot(target)
+        result = self.run_installer(target)
         self.assertEqual(result.returncode, 1)
         self.assertIn("Refusing to overwrite", result.stderr)
         self.assertIn(str(conflict), result.stderr)
-        self.assertEqual(snapshot(self.target), before)
+        self.assertEqual(snapshot(target), before)
 
     def test_destination_type_conflicts_stop_before_any_changes(self):
         conflicts = (
             ("docs", False), ("docs/agent", False),
             (".agent", False), (".agent/logs", False),
             ("AGENTS_TEMPLATE.md", True), (".gitignore", True),
-            ("docs/agent/MEMORY_TEMPLATE.md", True),
+            ("docs/agent/MEMORY_TEMPLATE.md", True), ("docs/agent/WORKFLOW.md", True),
         )
         for index, (name, is_directory) in enumerate(conflicts):
             with self.subTest(name=name):
@@ -283,7 +305,8 @@ class InstallTests(unittest.TestCase):
         sentinel = outside / "keep.txt"
         sentinel.write_text("Keep this file\n")
         original = snapshot(outside)
-        for index, name in enumerate(("docs", ".agent/logs", "AGENTS_TEMPLATE.md", ".gitignore")):
+        names = ("docs", ".agent/logs", "AGENTS_TEMPLATE.md", ".gitignore", "docs/agent/WORKFLOW.md")
+        for index, name in enumerate(names):
             with self.subTest(name=name):
                 target = self.root / ("symlink-{}".format(index))
                 link = target / name
@@ -301,7 +324,7 @@ class InstallTests(unittest.TestCase):
                 self.assertEqual(snapshot(outside), original)
 
     def test_missing_source_file_stops_before_any_changes(self):
-        for name in ("templates/MEMORY_TEMPLATE.md", "Agent-Zero-prompt.md"):
+        for name in ("templates/MEMORY_TEMPLATE.md", "templates/WORKFLOW.md", "Agent-Zero-prompt.md"):
             with self.subTest(name=name):
                 path = self.source / name
                 contents = path.read_bytes()
